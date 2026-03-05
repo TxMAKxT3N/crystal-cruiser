@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Crystal Cruiser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin:0;
+  background:#071025;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+
+canvas {
+  background:#111;
+  border:3px solid #1d42ba;
+}
+
+button{
+  font-size:18px;
+  padding:10px 20px;
+  margin:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Crystal Cruiser</h2>
+<p>Collect crystals!</p>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<br>
+
+<button onclick="chooseCrystal('fire')">🔥 Fire</button>
+<button onclick="chooseCrystal('ice')">❄️ Ice</button>
+<button onclick="chooseCrystal('thunder')">⚡ Thunder</button>
+
+<script>
+
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+let truck = {
+x:200,
+y:200,
+size:20,
+speed:4
+};
+
+let crystal = {
+x:100,
+y:100,
+size:10
+};
+
+let score = 0;
+let starterCrystal = null;
+
+function chooseCrystal(type){
+starterCrystal = type;
+alert("Starter Crystal: " + type);
+saveGame();
+}
+
+function drawTruck(){
+ctx.fillStyle="#1d42ba";
+ctx.fillRect(truck.x,truck.y,truck.size,truck.size);
+}
+
+function drawCrystal(){
+ctx.fillStyle="cyan";
+ctx.beginPath();
+ctx.arc(crystal.x,crystal.y,crystal.size,0,Math.PI*2);
+ctx.fill();
+}
+
+function drawScore(){
+ctx.fillStyle="white";
+ctx.fillText("Score: "+score,10,20);
+}
+
+function update(){
+
+if(Math.abs(truck.x-crystal.x)<20 &&
+Math.abs(truck.y-crystal.y)<20){
+score++;
+crystal.x=Math.random()*380;
+crystal.y=Math.random()*380;
+saveGame();
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,400,400);
+
+drawTruck();
+drawCrystal();
+drawScore();
+
+update();
+}
+
+document.addEventListener("keydown",function(e){
+
+if(e.key==="ArrowUp") truck.y-=truck.speed;
+if(e.key==="ArrowDown") truck.y+=truck.speed;
+if(e.key==="ArrowLeft") truck.x-=truck.speed;
+if(e.key==="ArrowRight") truck.x+=truck.speed;
+
+});
+
+setInterval(draw,30);
+
+function saveGame(){
+
+let data={
+score:score,
+starter:starterCrystal
+};
+
+localStorage.setItem("crystalCruiserSave",JSON.stringify(data));
+
+}
+
+function loadGame(){
+
+let save=localStorage.getItem("crystalCruiserSave");
+
+if(save){
+let data=JSON.parse(save);
+score=data.score;
+starterCrystal=data.starter;
+}
+
+}
+
+loadGame();
+
+</script>
+
+</body>
+</html>
