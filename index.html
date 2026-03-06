@@ -2,25 +2,63 @@
 <html>
 <head>
 <title>Crystal Cruiser</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <style>
 body {
-  margin:0;
-  background:#071025;
-  color:white;
-  font-family:Arial;
-  text-align:center;
+  margin: 0;
+  background: #071025;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h2 {
+  margin-top: 20px;
 }
 
 canvas {
-  background:#111;
-  border:3px solid #1d42ba;
+  background: #111;
+  border: 3px solid #1d42ba;
+  max-width: 95vw;
+  height: auto;
 }
 
-button{
-  font-size:18px;
-  padding:10px 20px;
-  margin:10px;
+button {
+  font-size: 18px;
+  padding: 10px 20px;
+  margin: 8px;
+  border-radius: 10px;
+  border: none;
+}
+
+.crystal-buttons {
+  margin-top: 10px;
+}
+
+.controls {
+  margin: 20px auto 30px;
+  width: 220px;
+  display: grid;
+  grid-template-columns: 70px 70px 70px;
+  grid-template-rows: 70px 70px 70px;
+  gap: 6px;
+  justify-content: center;
+}
+
+.ctrl {
+  background: #1d42ba;
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  border-radius: 12px;
+  border: 2px solid #4d74ff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.empty {
+  visibility: hidden;
 }
 </style>
 </head>
@@ -32,115 +70,191 @@ button{
 
 <canvas id="game" width="400" height="400"></canvas>
 
-<br>
+<div class="crystal-buttons">
+  <button onclick="chooseCrystal('fire')">🔥 Fire</button>
+  <button onclick="chooseCrystal('ice')">❄️ Ice</button>
+  <button onclick="chooseCrystal('thunder')">⚡ Thunder</button>
+</div>
 
-<button onclick="chooseCrystal('fire')">🔥 Fire</button>
-<button onclick="chooseCrystal('ice')">❄️ Ice</button>
-<button onclick="chooseCrystal('thunder')">⚡ Thunder</button>
+<div class="controls">
+  <div class="empty"></div>
+  <button class="ctrl" id="up">↑</button>
+  <div class="empty"></div>
+
+  <button class="ctrl" id="left">←</button>
+  <div class="empty"></div>
+  <button class="ctrl" id="right">→</button>
+
+  <div class="empty"></div>
+  <button class="ctrl" id="down">↓</button>
+  <div class="empty"></div>
+</div>
 
 <script>
-
 let canvas = document.getElementById("game");
 let ctx = canvas.getContext("2d");
 
 let truck = {
-x:200,
-y:200,
-size:20,
-speed:4
+  x: 200,
+  y: 200,
+  size: 20,
+  speed: 4
 };
 
 let crystal = {
-x:100,
-y:100,
-size:10
+  x: 100,
+  y: 100,
+  size: 10
 };
 
 let score = 0;
 let starterCrystal = null;
 
-function chooseCrystal(type){
-starterCrystal = type;
-alert("Starter Crystal: " + type);
-saveGame();
+let moveUp = false;
+let moveDown = false;
+let moveLeft = false;
+let moveRight = false;
+
+function chooseCrystal(type) {
+  starterCrystal = type;
+  alert("Starter Crystal: " + type);
+  saveGame();
 }
 
-function drawTruck(){
-ctx.fillStyle="#1d42ba";
-ctx.fillRect(truck.x,truck.y,truck.size,truck.size);
+function drawTruck() {
+  ctx.fillStyle = "#1d42ba";
+  ctx.fillRect(truck.x, truck.y, truck.size, truck.size);
 }
 
-function drawCrystal(){
-ctx.fillStyle="cyan";
-ctx.beginPath();
-ctx.arc(crystal.x,crystal.y,crystal.size,0,Math.PI*2);
-ctx.fill();
+function drawCrystal() {
+  ctx.fillStyle = "cyan";
+  ctx.beginPath();
+  ctx.arc(crystal.x, crystal.y, crystal.size, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-function drawScore(){
-ctx.fillStyle="white";
-ctx.fillText("Score: "+score,10,20);
+function drawScore() {
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 10, 25);
+
+  if (starterCrystal) {
+    ctx.fillText("Crystal: " + starterCrystal, 10, 50);
+  }
 }
 
-function update(){
+function updateMovement() {
+  if (moveUp) truck.y -= truck.speed;
+  if (moveDown) truck.y += truck.speed;
+  if (moveLeft) truck.x -= truck.speed;
+  if (moveRight) truck.x += truck.speed;
 
-if(Math.abs(truck.x-crystal.x)<20 &&
-Math.abs(truck.y-crystal.y)<20){
-score++;
-crystal.x=Math.random()*380;
-crystal.y=Math.random()*380;
-saveGame();
+  if (truck.x < 0) truck.x = 0;
+  if (truck.y < 0) truck.y = 0;
+  if (truck.x > canvas.width - truck.size) truck.x = canvas.width - truck.size;
+  if (truck.y > canvas.height - truck.size) truck.y = canvas.height - truck.size;
 }
 
+function updateGame() {
+  if (
+    Math.abs((truck.x + truck.size / 2) - crystal.x) < 18 &&
+    Math.abs((truck.y + truck.size / 2) - crystal.y) < 18
+  ) {
+    score++;
+    crystal.x = Math.random() * 360 + 20;
+    crystal.y = Math.random() * 360 + 20;
+    saveGame();
+  }
 }
 
-function draw(){
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-ctx.clearRect(0,0,400,400);
+  updateMovement();
+  updateGame();
 
-drawTruck();
-drawCrystal();
-drawScore();
-
-update();
+  drawTruck();
+  drawCrystal();
+  drawScore();
 }
 
-document.addEventListener("keydown",function(e){
-
-if(e.key==="ArrowUp") truck.y-=truck.speed;
-if(e.key==="ArrowDown") truck.y+=truck.speed;
-if(e.key==="ArrowLeft") truck.x-=truck.speed;
-if(e.key==="ArrowRight") truck.x+=truck.speed;
-
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowUp") moveUp = true;
+  if (e.key === "ArrowDown") moveDown = true;
+  if (e.key === "ArrowLeft") moveLeft = true;
+  if (e.key === "ArrowRight") moveRight = true;
 });
 
-setInterval(draw,30);
+document.addEventListener("keyup", function(e) {
+  if (e.key === "ArrowUp") moveUp = false;
+  if (e.key === "ArrowDown") moveDown = false;
+  if (e.key === "ArrowLeft") moveLeft = false;
+  if (e.key === "ArrowRight") moveRight = false;
+});
 
-function saveGame(){
+function bindTouchControl(id, setter) {
+  const btn = document.getElementById(id);
 
-let data={
-score:score,
-starter:starterCrystal
-};
+  btn.addEventListener("touchstart", function(e) {
+    e.preventDefault();
+    setter(true);
+  });
 
-localStorage.setItem("crystalCruiserSave",JSON.stringify(data));
+  btn.addEventListener("touchend", function(e) {
+    e.preventDefault();
+    setter(false);
+  });
 
+  btn.addEventListener("touchcancel", function(e) {
+    e.preventDefault();
+    setter(false);
+  });
+
+  btn.addEventListener("mousedown", function(e) {
+    e.preventDefault();
+    setter(true);
+  });
+
+  btn.addEventListener("mouseup", function(e) {
+    e.preventDefault();
+    setter(false);
+  });
+
+  btn.addEventListener("mouseleave", function(e) {
+    e.preventDefault();
+    setter(false);
+  });
 }
 
-function loadGame(){
+bindTouchControl("up", v => moveUp = v);
+bindTouchControl("down", v => moveDown = v);
+bindTouchControl("left", v => moveLeft = v);
+bindTouchControl("right", v => moveRight = v);
 
-let save=localStorage.getItem("crystalCruiserSave");
+setInterval(draw, 30);
 
-if(save){
-let data=JSON.parse(save);
-score=data.score;
-starterCrystal=data.starter;
+function saveGame() {
+  let data = {
+    score: score,
+    starter: starterCrystal,
+    truckX: truck.x,
+    truckY: truck.y
+  };
+  localStorage.setItem("crystalCruiserSave", JSON.stringify(data));
 }
 
+function loadGame() {
+  let save = localStorage.getItem("crystalCruiserSave");
+  if (save) {
+    let data = JSON.parse(save);
+    score = data.score || 0;
+    starterCrystal = data.starter || null;
+    truck.x = data.truckX ?? 200;
+    truck.y = data.truckY ?? 200;
+  }
 }
 
 loadGame();
-
 </script>
 
 </body>
